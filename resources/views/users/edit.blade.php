@@ -152,29 +152,36 @@
                         >
                     </div>
 
-                    <!-- الدور -->
-                    <div>
-                        <label for="role_id" class="block text-sm font-bold text-slate-700 mb-2">
-                            الدور <span class="text-red-500">*</span>
-                        </label>
+                    @if ($user->username !== 'admin')
+                        <!-- الدور -->
+                        <div>
+                            <label for="role_id" class="block text-sm font-bold text-slate-700 mb-2">
+                                الدور <span class="text-red-500">*</span>
+                            </label>
 
-                        <select
-                            id="role_id"
-                            name="role_id"
-                            required
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                        >
-                            @foreach ($roles as $role)
-                                <option value="{{ $role->id }}"
-                                    {{ old('role_id', $user->role_id) == $role->id ? 'selected' : '' }}>
-                                    {{ $role->description }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+                            <select
+                                id="role_id"
+                                name="role_id"
+                                required
+                                class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                            >
+                                @foreach ($roles as $role)
+                                    @if (session('role') === 'system_admin' || $role->role_name !== 'system_admin')
+                                        <option value="{{ $role->id }}"
+    data-role="{{ $role->role_name }}"
+    {{ old('role_id', $user->role_id) == $role->id ? 'selected' : '' }}>
+    {{ $role->description }}
+</option>
+                                    @endif
+                                @endforeach
+                            </select>
+                        </div>
+                    @else
+                        <input type="hidden" name="role_id" value="{{ $user->role_id }}">
+                    @endif
 
                     <!-- القسم -->
-                    <div>
+                    <div id="department_field">
                         <label for="department_id" class="block text-sm font-bold text-slate-700 mb-2">
                             القسم <span class="text-red-500">*</span>
                         </label>
@@ -182,9 +189,10 @@
                         <select
                             id="department_id"
                             name="department_id"
-                            required
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                         >
+                            <option value="">اختر القسم</option>
+
                             @foreach ($departments as $department)
                                 <option value="{{ $department->id }}"
                                     {{ old('department_id', $user->department_id) == $department->id ? 'selected' : '' }}>
@@ -194,6 +202,7 @@
                         </select>
                     </div>
 
+                @if (in_array(session('role'), ['system_admin', 'department_manager'], true))
                     <!-- الحالة -->
                     <div>
                         <label for="status" class="block text-sm font-bold text-slate-700 mb-2">
@@ -217,6 +226,7 @@
                             </option>
                         </select>
                     </div>
+                @endif
 
                     <!-- الصورة الشخصية -->
                     <div class="md:col-span-2">
@@ -259,5 +269,36 @@
         </form>
 
     </div>
+    <script>
+        const roleSelect = document.getElementById('role_id');
+        const departmentField = document.getElementById('department_field');
+        const departmentSelect = document.getElementById('department_id');
 
+        function checkRole() {
+            let role = '';
+
+            if (roleSelect) {
+                const selectedOption = roleSelect.options[roleSelect.selectedIndex];
+                role = selectedOption.getAttribute('data-role');
+            } else {
+                // حساب admin لا يظهر له اختيار الدور
+                role = 'system_admin';
+            }
+
+            if (role === 'system_admin' || role === 'student') {
+                departmentField.style.display = 'none';
+                departmentSelect.required = false;
+                departmentSelect.value = '';
+            } else {
+                departmentField.style.display = 'block';
+                departmentSelect.required = true;
+            }
+        }
+
+        if (roleSelect) {
+            roleSelect.addEventListener('change', checkRole);
+        }
+
+        checkRole();
+    </script>
 @endsection

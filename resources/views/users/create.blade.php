@@ -167,16 +167,19 @@
                             <option value="">اختر الدور</option>
 
                             @foreach ($roles as $role)
-                                <option value="{{ $role->id }}"
-                                    {{ old('role_id') == $role->id ? 'selected' : '' }}>
-                                    {{ $role->description }}
-                                </option>
+                                @if (session('role') === 'system_admin' || $role->role_name !== 'system_admin')
+                                    <option value="{{ $role->id }}"
+                                        data-role="{{ $role->role_name }}"
+                                        {{ old('role_id') == $role->id ? 'selected' : '' }}>
+                                        {{ $role->description }}
+                                    </option>
+                                @endif
                             @endforeach
                         </select>
                     </div>
 
                     <!-- القسم -->
-                    <div>
+                    <div id="department_field">
                         <label for="department_id" class="block text-sm font-bold text-slate-700 mb-2">
                             القسم <span class="text-red-500">*</span>
                         </label>
@@ -184,7 +187,6 @@
                         <select
                             id="department_id"
                             name="department_id"
-                            required
                             class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                         >
                             <option value="">اختر القسم</option>
@@ -240,4 +242,27 @@
 
     </div>
 
+    <script>
+        const roleSelect = document.getElementById('role_id');
+        const departmentField = document.getElementById('department_field');
+        const departmentSelect = document.getElementById('department_id');
+
+        function checkRole() {
+            const selectedOption = roleSelect.options[roleSelect.selectedIndex];
+            const roleName = selectedOption.dataset.role;
+
+            if (roleName === 'system_admin' || roleName === 'student' || !roleName) {
+                departmentField.style.display = 'none';
+                departmentSelect.required = false;
+                departmentSelect.value = '';
+            } else {
+                departmentField.style.display = 'block';
+                departmentSelect.required = true;
+            }
+        }
+
+        roleSelect.addEventListener('change', checkRole);
+
+        checkRole();
+    </script>
 @endsection

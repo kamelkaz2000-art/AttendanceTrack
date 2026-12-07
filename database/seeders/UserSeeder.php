@@ -29,7 +29,7 @@ class UserSeeder extends Seeder
                 'password' => '123456',
                 'phone' => '0999999999',
                 'role_id' => $adminRole->id,
-                'department_id' => $department->id,
+                'department_id' => null,
                 'birth_date' => '1990-01-01',
                 'status' => 'active',
             ]
@@ -65,6 +65,6 @@ class UserSeeder extends Seeder
             ]
         );
 
-        
+
     }
 }
