@@ -20,7 +20,7 @@
                class="flex items-center gap-3 px-4 py-3 rounded-xl transition
                {{ request()->routeIs('dashboard') ? 'bg-blue-700 text-white' : 'hover:bg-slate-800' }}">
                 <span>🏠</span>
-                <span>لوحة التحكم</span>
+                <span>لوحة تحكم النظام</span>
             </a>
         @endif
 
@@ -30,6 +30,14 @@
             <div class="pt-5 pb-2 px-4">
                 <p class="text-xs font-bold text-slate-500">إدارة المستخدمين</p>
             </div>
+
+            <!-- لوحة تحكم المستخدمين -->
+            <a href="{{ route('users.dashboard') }}"
+               class="flex items-center gap-3 px-4 py-3 rounded-xl transition
+               {{ request()->routeIs('users.dashboard') ? 'bg-blue-700 text-white' : 'hover:bg-slate-800' }}">
+                <span>📊</span>
+                <span>لوحة تحكم المستخدمين</span>
+            </a>
 
             <a href="{{ route('users.index') }}"
                class="flex items-center gap-3 px-4 py-3 rounded-xl transition

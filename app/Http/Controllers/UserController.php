@@ -6,97 +6,12 @@ use App\Models\User;
 use App\Models\Role;
 use App\Models\Department;
 use Illuminate\Http\Request;
+use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\UpdateUserRequest;
 
 class UserController extends Controller
 {
-    /*
-    private $users = [
-        [
-            'id' => 1,
-            'name' => 'Admin',
-            'email' => 'admin@gmail.com',
-            'role' => 'manager',
-        ],
-        [
-            'id' => 2,
-            'name' => 'Teacher',
-            'email' => 'teacher@gmail.com',
-            'role' => 'employee',
-        ],
-        [
-            'id' => 3,
-            'name' => 'Student',
-            'email' => 'student@gmail.com',
-            'role' => 'student',
-        ],
-        [
-            'id' => 4,
-            'name' => 'Manager',
-            'email' => 'manager@gmail.com',
-            'role' => 'manager',
-        ],
-        [
-            'id' => 5,
-            'name' => 'Employee',
-            'email' => 'employee@gmail.com',
-            'role' => 'employee',
-        ],
-    ];
 
-    public function index()
-    {
-        $users = $this->users;
-
-        return view('users.index', compact('users'));
-    }
-
-    public function create()
-    {
-        return view('users.create');
-    }
-
-    public function store(Request $request)
-    {
-        $request->validate([
-            'name' => 'required',
-            'email' => 'required|email',
-        ]);
-
-        return redirect()->route('users.index');
-    }
-
-    public function show($id)
-    {
-        $user = collect($this->users)->firstWhere('id', $id);
-
-        return view('users.show', compact('user'));
-    }
-
-    public function edit($id)
-    {
-        $user = collect($this->users)->firstWhere('id', $id);
-
-        return view('users.edit', compact('user'));
-    }
-
-    public function update(Request $request, $id)
-    {
-        $request->validate([
-            'name' => 'required',
-            'email' => 'required|email',
-        ]);
-
-        return redirect()->route('users.index');
-    }
-
-    public function destroy($id)
-    {
-        return redirect()->route('users.index');
-    }
-    */
-
-
-    // عرض جميع المستخدمين من جميع الأقسام
     public function index()
     {
         $users = User::with(['role', 'department'])->get();
@@ -104,7 +19,6 @@ class UserController extends Controller
         return view('users.index', compact('users'));
     }
 
-    // صفحة إضافة مستخدم
     public function create()
     {
         $roles = Role::all();
@@ -113,24 +27,23 @@ class UserController extends Controller
         return view('users.create', compact('roles', 'departments'));
     }
 
-    // حفظ مستخدم جديد
-    public function store(Request $request)
+    public function store(StoreUserRequest $request)
     {
-        $data = $request->validate([
-            'full_name' => 'required|string|max:100',
-            'username' => 'required|string|max:50|unique:users,username',
-            'email' => 'required|email|max:100|unique:users,email',
-            'password' => 'required|string|min:6|max:255',
-            'phone' => 'required|string|max:15',
-            'role_id' => 'required|exists:roles,id',
-            'department_id' => 'required|exists:departments,id',
-            'photo' => 'nullable|image|max:2048',
-            'birth_date' => [
-                'required',
-                'date',
-                'before_or_equal:' . now()->subYears(18)->toDateString(),
-            ],
-        ]);
+        $data = $request->validated();
+
+        $role = Role::findOrFail($data['role_id']);
+
+        if (session('role') !== 'system_admin' && $role->role_name === 'system_admin') {
+    abort(403, 'ليس لديك صلاحية إضافة مدير النظام');
+}
+
+        if (in_array($role->role_name, ['system_admin', 'student'], true)) {
+            $data['department_id'] = null;
+        } else {
+            $request->validate([
+                'department_id' => 'required|exists:departments,id',
+            ]);
+        }
 
         if ($request->hasFile('photo')) {
             $data['photo'] = $request->file('photo')->store('users', 'public');
@@ -144,7 +57,6 @@ class UserController extends Controller
             ->with('success', 'تمت إضافة المستخدم بنجاح');
     }
 
-    // عرض تفاصيل مستخدم
     public function show($id)
     {
         $user = User::with(['role', 'department'])->findOrFail($id);
@@ -152,7 +64,6 @@ class UserController extends Controller
         return view('users.show', compact('user'));
     }
 
-    // صفحة تعديل مستخدم
     public function edit($id)
     {
         $user = User::findOrFail($id);
@@ -162,30 +73,33 @@ class UserController extends Controller
         return view('users.edit', compact('user', 'roles', 'departments'));
     }
 
-    // حفظ التعديلات
-    public function update(Request $request, $id)
+    public function update(UpdateUserRequest $request, $id)
     {
         $user = User::findOrFail($id);
 
-        $currentRole = auth()->user()->role?->role_name;
+        $data = $request->validated();
 
-        $data = $request->validate([
-            'full_name' => 'required|string|max:100',
-            'username' => 'required|string|max:50|unique:users,username,' . $user->id,
-            'email' => 'required|email|max:100|unique:users,email,' . $user->id,
-            'password' => 'nullable|string|min:6|max:255',
-            'phone' => 'required|string|max:15',
-            'role_id' => 'required|exists:roles,id',
-            'department_id' => 'required|exists:departments,id',
-            'photo' => 'nullable|image|max:2048',
-            'birth_date' => [
-                'required',
-                'date',
-                'before_or_equal:' . now()->subYears(18)->toDateString(),
-            ],
-        ]);
+        if ($user->username === 'admin') {
+        $data['role_id'] = $user->role_id;
+    }
+        $role = Role::findOrFail($data['role_id']);
 
-        // المدير فقط ومدير النظام يستطيعان تغيير حالة الحساب
+        if (session('role') !== 'system_admin' && $role->role_name === 'system_admin') {
+    abort(403, 'ليس لديك صلاحية تعيين دور مدير النظام');
+}
+
+        if (in_array($role->role_name, ['system_admin', 'student'], true)) {
+            $data['department_id'] = null;
+        } else {
+            $request->validate([
+                'department_id' => 'required|exists:departments,id',
+            ]);
+        }
+
+        // جلب دور المستخدم الحالي من Session
+        $currentRole = session('role');
+
+        // التحقق من حالة المستخدم داخل Controller
         if (in_array($currentRole, ['system_admin', 'department_manager'], true)) {
             $statusData = $request->validate([
                 'status' => 'required|in:active,inactive',
@@ -194,11 +108,12 @@ class UserController extends Controller
             $data['status'] = $statusData['status'];
         }
 
-        // الموظف لا يستطيع تغيير حالة الحساب
+        // إذا لم يتم إدخال كلمة مرور جديدة، لا نغيّر القديمة
         if (empty($data['password'])) {
             unset($data['password']);
         }
 
+        // حفظ الصورة الجديدة إذا تم اختيارها
         if ($request->hasFile('photo')) {
             $data['photo'] = $request->file('photo')->store('users', 'public');
         }
@@ -209,10 +124,10 @@ class UserController extends Controller
             ->with('success', 'تم تعديل المستخدم بنجاح');
     }
 
-    // حذف مستخدم: مدير قسم المستخدمين ومدير النظام فقط
     public function destroy($id)
     {
-        $currentRole = auth()->user()->role?->role_name;
+        // جلب دور المستخدم الحالي من Session
+        $currentRole = session('role');
 
         if (!in_array($currentRole, ['system_admin', 'department_manager'], true)) {
             abort(403, 'ليس لديك صلاحية حذف المستخدمين');
@@ -226,10 +141,10 @@ class UserController extends Controller
             ->with('success', 'تم حذف المستخدم بنجاح');
     }
 
-    // تغيير حالة المستخدم: مدير قسم المستخدمين ومدير النظام فقط
     public function toggleStatus($id)
     {
-        $currentRole = auth()->user()->role?->role_name;
+        // جلب دور المستخدم الحالي من Session
+        $currentRole = session('role');
 
         if (!in_array($currentRole, ['system_admin', 'department_manager'], true)) {
             abort(403, 'ليس لديك صلاحية تغيير حالة المستخدم');
@@ -242,5 +157,26 @@ class UserController extends Controller
 
         return redirect()->route('users.index')
             ->with('success', 'تم تغيير حالة المستخدم');
+    }
+
+    public function dashboard()
+    {
+        $totalUsers = User::count();
+
+        $activeUsers = User::where('status', 'active')->count();
+
+        $inactiveUsers = User::where('status', 'inactive')->count();
+
+        $totalRoles = Role::count();
+
+        $totalDepartments = Department::count();
+
+        return view('users.dashboard', compact(
+            'totalUsers',
+            'activeUsers',
+            'inactiveUsers',
+            'totalRoles',
+            'totalDepartments'
+        ));
     }
 }

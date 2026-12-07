@@ -10,23 +10,18 @@ class CheckDepartment
 {
     public function handle(Request $request, Closure $next, ...$departments): Response
     {
-        // التحقق من تسجيل الدخول
-        if (!auth()->check()) {
+        // التأكد من تسجيل الدخول
+        if (!auth()->check() || !$request->session()->has('user_id')) {
             return redirect()->route('login');
         }
 
-        $user = auth()->user();
-
-        // مدير النظام لديه صلاحية الوصول إلى جميع الأقسام
-        if ($user->role?->role_name === 'system_admin') {
+        // السماح لمدير النظام بالدخول إلى جميع الأقسام
+        if (session('role') === 'system_admin') {
             return $next($request);
         }
 
-        // جلب اسم قسم المستخدم
-        $departmentName = $user->department?->department_name;
-
-        // التحقق من أن المستخدم ينتمي إلى القسم المطلوب
-        if (!$departmentName || !in_array($departmentName, $departments, true)) {
+        // التحقق من القسم
+        if (!in_array(session('department_name'), $departments, true)) {
             abort(403, 'ليس لديك صلاحية الدخول إلى هذا القسم');
         }
 
