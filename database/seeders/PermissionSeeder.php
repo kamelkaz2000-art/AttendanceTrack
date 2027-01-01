@@ -11,7 +11,6 @@ class PermissionSeeder extends Seeder
     public function run(): void
     {
         $allModules = [
-            'المستخدمين',
             'المواد',
             'الطلاب',
             'الحضور',
@@ -25,36 +24,38 @@ class PermissionSeeder extends Seeder
             'حذف',
         ];
 
-        // صلاحيات مدير النظام: جميع العمليات على جميع الكتل
+        // صلاحيات إدارة المستخدمين
+        $userPermissions = [
+            'إضافة مستخدم',
+            'عرض المستخدمين',
+            'تعديل مستخدم',
+            'حذف مستخدم',
+            'تغيير حالة مستخدم',
+            'البحث عن المستخدمين',
+            'عرض تفاصيل المستخدم',
+        ];
+
         $permissions = [
-            'system_admin' => [],
-            'department_manager' => [
-                'إضافة مستخدم',
-                'عرض المستخدمين',
-                'تعديل مستخدم',
-                'حذف مستخدم',
-                'تغيير حالة مستخدم',
-                'البحث عن المستخدمين',
-                'عرض تفاصيل المستخدم',
-            ],
+            'system_admin' => $userPermissions,
+
+            'department_manager' => $userPermissions,
+
             'department_employee' => [
                 'إضافة مستخدم',
                 'عرض المستخدمين',
                 'تعديل مستخدم',
-                'حذف مستخدم',
-                'تغيير حالة مستخدم',
                 'البحث عن المستخدمين',
                 'عرض تفاصيل المستخدم',
             ],
         ];
 
+        // صلاحيات مدير النظام لباقي الأقسام
         foreach ($allModules as $module) {
             foreach ($actions as $action) {
                 $permissions['system_admin'][] = $action . ' ' . $module;
             }
         }
 
-        // صلاحيات إضافية لمدير النظام
         $permissions['system_admin'][] = 'إدارة الأدوار';
         $permissions['system_admin'][] = 'إدارة الصلاحيات';
 
@@ -65,7 +66,35 @@ class PermissionSeeder extends Seeder
                 continue;
             }
 
-            foreach ($rolePermissions as $permissionName) {
+            // حذف أسماء الصلاحيات القديمة المتعارضة لمدير النظام
+            if ($roleName === 'system_admin') {
+                Permission::where('role_id', $role->id)
+                    ->whereIn('permission_name', [
+                        'إضافة المستخدمين',
+                        'تعديل المستخدمين',
+                        'حذف المستخدمين',
+                    ])
+                    ->delete();
+            }
+
+            // إزالة صلاحيات المستخدمين غير المسموحة
+            if (in_array($roleName, [
+                'department_manager',
+                'department_employee',
+            ])) {
+                $allowedUserPermissions = array_intersect(
+                    $userPermissions,
+                    $rolePermissions
+                );
+
+                Permission::where('role_id', $role->id)
+                    ->whereIn('permission_name', $userPermissions)
+                    ->whereNotIn('permission_name', $allowedUserPermissions)
+                    ->delete();
+            }
+
+            // إضافة الصلاحيات المطلوبة دون تكرار
+            foreach (array_unique($rolePermissions) as $permissionName) {
                 Permission::firstOrCreate([
                     'permission_name' => $permissionName,
                     'role_id' => $role->id,

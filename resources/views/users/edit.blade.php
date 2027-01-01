@@ -5,6 +5,14 @@
 
 @section('content')
 
+@php
+    $canEditUser = auth()->user()->role?->permissions
+        ->contains('permission_name', 'تعديل مستخدم') ?? false;
+
+    $isAdminAccount = $user->role?->role_name === 'system_admin';
+    $isSystemAdmin = session('role') === 'system_admin';
+@endphp
+
     <!-- عنوان الصفحة -->
     <div class="mb-8">
         <p class="text-blue-600 font-bold text-sm mb-2">إدارة المستخدمين</p>
@@ -18,7 +26,7 @@
         </p>
     </div>
 
-    <!-- رسائل الأخطاء -->
+    <!-- رسائل الأخطاء العامة -->
     @if ($errors->any())
         <div class="mb-6 bg-red-50 border border-red-200 text-red-700 rounded-xl p-4">
             <p class="font-bold mb-2">يرجى تصحيح الأخطاء التالية:</p>
@@ -65,8 +73,13 @@
                             name="full_name"
                             value="{{ old('full_name', $user->full_name) }}"
                             required
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                            maxlength="100"
+                            class="w-full px-4 py-3 bg-slate-50 border rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 {{ $errors->has('full_name') ? 'border-red-500' : 'border-slate-200' }}"
                         >
+
+                        @error('full_name')
+                            <p class="text-red-600 text-sm mt-2">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <!-- اسم المستخدم -->
@@ -81,8 +94,13 @@
                             name="username"
                             value="{{ old('username', $user->username) }}"
                             required
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                            maxlength="50"
+                            class="w-full px-4 py-3 bg-slate-50 border rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 {{ $errors->has('username') ? 'border-red-500' : 'border-slate-200' }}"
                         >
+
+                        @error('username')
+                            <p class="text-red-600 text-sm mt-2">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <!-- البريد الإلكتروني -->
@@ -97,8 +115,13 @@
                             name="email"
                             value="{{ old('email', $user->email) }}"
                             required
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                            maxlength="100"
+                            class="w-full px-4 py-3 bg-slate-50 border rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 {{ $errors->has('email') ? 'border-red-500' : 'border-slate-200' }}"
                         >
+
+                        @error('email')
+                            <p class="text-red-600 text-sm mt-2">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <!-- كلمة المرور -->
@@ -111,13 +134,19 @@
                             type="password"
                             id="password"
                             name="password"
+                            minlength="6"
+                            maxlength="255"
                             placeholder="اتركها فارغة إذا لم ترد تغييرها"
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                            class="w-full px-4 py-3 bg-slate-50 border rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 {{ $errors->has('password') ? 'border-red-500' : 'border-slate-200' }}"
                         >
 
                         <p class="text-xs text-slate-400 mt-2">
                             كلمة المرور اختيارية عند تعديل المستخدم.
                         </p>
+
+                        @error('password')
+                            <p class="text-red-600 text-sm mt-2">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <!-- رقم الهاتف -->
@@ -132,8 +161,13 @@
                             name="phone"
                             value="{{ old('phone', $user->phone) }}"
                             required
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                            maxlength="15"
+                            class="w-full px-4 py-3 bg-slate-50 border rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 {{ $errors->has('phone') ? 'border-red-500' : 'border-slate-200' }}"
                         >
+
+                        @error('phone')
+                            <p class="text-red-600 text-sm mt-2">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <!-- تاريخ الميلاد -->
@@ -148,12 +182,17 @@
                             name="birth_date"
                             value="{{ old('birth_date', $user->birth_date ? \Illuminate\Support\Carbon::parse($user->birth_date)->format('Y-m-d') : '') }}"
                             required
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                            max="{{ now()->subYears(18)->format('Y-m-d') }}"
+                            class="w-full px-4 py-3 bg-slate-50 border rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 {{ $errors->has('birth_date') ? 'border-red-500' : 'border-slate-200' }}"
                         >
+
+                        @error('birth_date')
+                            <p class="text-red-600 text-sm mt-2">{{ $message }}</p>
+                        @enderror
                     </div>
 
-                    @if ($user->username !== 'admin')
-                        <!-- الدور -->
+                    <!-- الدور -->
+                    @if (!$isAdminAccount)
                         <div>
                             <label for="role_id" class="block text-sm font-bold text-slate-700 mb-2">
                                 الدور <span class="text-red-500">*</span>
@@ -163,18 +202,24 @@
                                 id="role_id"
                                 name="role_id"
                                 required
-                                class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                                class="w-full px-4 py-3 bg-slate-50 border rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 {{ $errors->has('role_id') ? 'border-red-500' : 'border-slate-200' }}"
                             >
                                 @foreach ($roles as $role)
-                                    @if (session('role') === 'system_admin' || $role->role_name !== 'system_admin')
-                                        <option value="{{ $role->id }}"
-    data-role="{{ $role->role_name }}"
-    {{ old('role_id', $user->role_id) == $role->id ? 'selected' : '' }}>
-    {{ $role->description }}
-</option>
+                                    @if ($isSystemAdmin || $role->role_name !== 'system_admin')
+                                        <option
+                                            value="{{ $role->id }}"
+                                            data-role="{{ $role->role_name }}"
+                                            {{ old('role_id', $user->role_id) == $role->id ? 'selected' : '' }}
+                                        >
+                                            {{ $role->description }}
+                                        </option>
                                     @endif
                                 @endforeach
                             </select>
+
+                            @error('role_id')
+                                <p class="text-red-600 text-sm mt-2">{{ $message }}</p>
+                            @enderror
                         </div>
                     @else
                         <input type="hidden" name="role_id" value="{{ $user->role_id }}">
@@ -189,44 +234,54 @@
                         <select
                             id="department_id"
                             name="department_id"
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                            class="w-full px-4 py-3 bg-slate-50 border rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 {{ $errors->has('department_id') ? 'border-red-500' : 'border-slate-200' }}"
                         >
                             <option value="">اختر القسم</option>
 
                             @foreach ($departments as $department)
-                                <option value="{{ $department->id }}"
-                                    {{ old('department_id', $user->department_id) == $department->id ? 'selected' : '' }}>
+                                <option
+                                    value="{{ $department->id }}"
+                                    {{ old('department_id', $user->department_id) == $department->id ? 'selected' : '' }}
+                                >
                                     {{ $department->department_name }}
                                 </option>
                             @endforeach
                         </select>
+
+                        @error('department_id')
+                            <p class="text-red-600 text-sm mt-2">{{ $message }}</p>
+                        @enderror
                     </div>
 
-                @if (in_array(session('role'), ['system_admin', 'department_manager'], true))
                     <!-- الحالة -->
-                    <div>
-                        <label for="status" class="block text-sm font-bold text-slate-700 mb-2">
-                            حالة المستخدم <span class="text-red-500">*</span>
-                        </label>
+                    @if (session('role') === 'system_admin')
+                        <div>
+                            <label for="status" class="block text-sm font-bold text-slate-700 mb-2">
+                                حالة المستخدم <span class="text-red-500">*</span>
+                            </label>
 
-                        <select
-                            id="status"
-                            name="status"
-                            required
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                        >
-                            <option value="active"
-                                {{ old('status', $user->status) == 'active' ? 'selected' : '' }}>
-                                نشط
-                            </option>
+                            <select
+                                id="status"
+                                name="status"
+                                required
+                                class="w-full px-4 py-3 bg-slate-50 border rounded-xl outline-none transition focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-100 {{ $errors->has('status') ? 'border-red-500' : 'border-slate-200' }}"
+                            >
+                                <option value="active"
+                                    {{ old('status', $user->status) == 'active' ? 'selected' : '' }}>
+                                    نشط
+                                </option>
 
-                            <option value="inactive"
-                                {{ old('status', $user->status) == 'inactive' ? 'selected' : '' }}>
-                                غير نشط
-                            </option>
-                        </select>
-                    </div>
-                @endif
+                                <option value="inactive"
+                                    {{ old('status', $user->status) == 'inactive' ? 'selected' : '' }}>
+                                    غير نشط
+                                </option>
+                            </select>
+
+                            @error('status')
+                                <p class="text-red-600 text-sm mt-2">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
 
                     <!-- الصورة الشخصية -->
                     <div class="md:col-span-2">
@@ -239,16 +294,19 @@
                             id="photo"
                             name="photo"
                             accept="image/*"
-                            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none transition file:ml-4 file:px-4 file:py-2 file:border-0 file:rounded-lg file:bg-blue-100 file:text-blue-700 file:font-bold"
+                            class="w-full px-4 py-3 bg-slate-50 border rounded-xl outline-none transition file:ml-4 file:px-4 file:py-2 file:border-0 file:rounded-lg file:bg-blue-100 file:text-blue-700 file:font-bold {{ $errors->has('photo') ? 'border-red-500' : 'border-slate-200' }}"
                         >
 
                         <p class="text-xs text-slate-400 mt-2">
                             اختر صورة جديدة فقط إذا كنت تريد استبدال الصورة الحالية.
                         </p>
+
+                        @error('photo')
+                            <p class="text-red-600 text-sm mt-2">{{ $message }}</p>
+                        @enderror
                     </div>
 
                 </div>
-
             </div>
 
             <!-- أزرار النموذج -->
@@ -259,29 +317,37 @@
                     العودة إلى المستخدمين
                 </a>
 
-                <button type="submit"
-                    class="inline-flex items-center justify-center px-8 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-lg shadow-blue-100 transition">
-                    حفظ التعديلات
-                </button>
+                @if ($canEditUser && (!$isAdminAccount || $isSystemAdmin))
+                    <button type="submit"
+                        class="inline-flex items-center justify-center px-8 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-lg shadow-blue-100 transition">
+                        حفظ التعديلات
+                    </button>
+                @endif
 
             </div>
 
         </form>
 
     </div>
+
+    <!-- التحكم بإظهار القسم حسب الدور -->
     <script>
         const roleSelect = document.getElementById('role_id');
         const departmentField = document.getElementById('department_field');
         const departmentSelect = document.getElementById('department_id');
 
         function checkRole() {
+            if (!departmentField || !departmentSelect) {
+                return;
+            }
+
             let role = '';
 
             if (roleSelect) {
                 const selectedOption = roleSelect.options[roleSelect.selectedIndex];
-                role = selectedOption.getAttribute('data-role');
+                role = selectedOption?.getAttribute('data-role') || '';
             } else {
-                // حساب admin لا يظهر له اختيار الدور
+                // حساب admin الأساسي
                 role = 'system_admin';
             }
 
@@ -301,4 +367,5 @@
 
         checkRole();
     </script>
+
 @endsection

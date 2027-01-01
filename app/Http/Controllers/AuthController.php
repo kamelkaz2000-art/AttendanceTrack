@@ -14,6 +14,7 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
+
     // تسجيل الدخول
     public function login(LoginRequest $request)
     {
@@ -21,8 +22,9 @@ class AuthController extends Controller
 
         if (!Auth::attempt([
             'username' => $credentials['username'],
-            'password' => $credentials['password'],
             'status' => 'active',
+            'password' => $credentials['password'],
+
         ])) {
             return back()
                 ->with('error', 'اسم المستخدم أو كلمة المرور غير صحيحة أو الحساب غير نشط')
@@ -33,24 +35,23 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         $user = Auth::user();
-        $userRole = $user->role?->role_name;
 
         // تخزين معلومات المستخدم في Session
         $request->session()->put([
             'user_id' => $user->id,
             'username' => $user->username,
-            'role' => $userRole,
+            'role' => $user->role?->role_name,
             'department_id' => $user->department_id,
             'department_name' => $user->department?->department_name,
         ]);
 
-        if ($userRole === 'system_admin') {
+        if (session('role') === 'system_admin') {
             return redirect()->route('dashboard');
         }
 
         if (
-            in_array($userRole, ['department_manager', 'department_employee']) &&
-            $user->department?->department_name === 'قسم المستخدمين'
+            in_array(session('role'), ['department_manager', 'department_employee']) &&
+            session('department_name') === 'قسم المستخدمين'
         ) {
             return redirect()->route('users.dashboard');
         }
@@ -62,6 +63,7 @@ class AuthController extends Controller
         return redirect()->route('login')
             ->with('error', 'لا توجد صفحة مفعّلة لهذا القسم حالياً');
     }
+
 
     // تسجيل الخروج
     public function logout(Request $request)

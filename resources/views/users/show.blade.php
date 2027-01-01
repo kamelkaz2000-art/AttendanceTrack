@@ -120,6 +120,26 @@
                     </p>
                 </div>
 
+                <!-- تاريخ إنشاء الحساب -->
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                    <p class="text-sm text-slate-500 mb-2">تاريخ إنشاء الحساب</p>
+                    <p class="font-bold text-slate-800">
+                        {{ $user->created_at
+                            ? $user->created_at->format('Y-m-d H:i')
+                            : 'غير محدد' }}
+                    </p>
+                </div>
+
+                <!-- تاريخ آخر تعديل -->
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                    <p class="text-sm text-slate-500 mb-2">تاريخ آخر تعديل</p>
+                    <p class="font-bold text-slate-800">
+                        {{ $user->updated_at
+                            ? $user->updated_at->format('Y-m-d H:i')
+                            : 'غير محدد' }}
+                    </p>
+                </div>
+
             </div>
 
         </div>
@@ -128,8 +148,14 @@
         <div class="flex flex-col sm:flex-row justify-between gap-3 bg-slate-50 border-t border-slate-100 p-6">
 
             <a href="{{ route('users.index') }}"
-               class="inline-flex items-center justify-center px-6 py-3 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-bold text-sm transition">
+                class="inline-flex items-center justify-center px-6 py-3 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-bold text-sm transition">
                 العودة إلى المستخدمين
+            </a>
+
+            <a href="{{ route('activity_logs.index', ['user_id' => $user->id]) }}"
+                style="background-color: #6d28d9; color: white;"
+                class="inline-flex items-center justify-center px-8 py-3 rounded-xl font-bold text-sm shadow transition">
+                    سجل النشاطات
             </a>
 
             <a href="{{ route('users.edit', $user->id) }}"

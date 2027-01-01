@@ -99,7 +99,64 @@
         </div>
 
     </div>
+    <!-- إحصائيات المستخدمين حسب القسم -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-7 mb-8">
 
+        <div class="mb-6">
+            <h3 class="text-xl font-extrabold text-slate-800 mb-2">
+                عدد المستخدمين في كل قسم
+            </h3>
+
+            <p class="text-sm text-slate-500">
+                إحصائيات توضح توزيع المستخدمين على الأقسام المختلفة.
+            </p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-right">
+
+                <thead>
+                    <tr class="bg-slate-50 text-slate-600 text-sm">
+                        <th class="px-5 py-4 rounded-r-xl">القسم</th>
+                        <th class="px-5 py-4 rounded-l-xl text-center">عدد المستخدمين</th>
+                    </tr>
+                </thead>
+
+                <tbody class="divide-y divide-slate-100">
+
+                    @forelse ($departmentUsers as $department)
+
+                        <tr class="hover:bg-slate-50 transition">
+
+                            <td class="px-5 py-4 font-bold text-slate-700">
+                                {{ $department->department_name }}
+                            </td>
+
+                            <td class="px-5 py-4 text-center">
+                                <span class="inline-block bg-blue-50 text-blue-700 px-4 py-2 rounded-lg font-extrabold">
+                                    {{ $department->total }}
+
+                                </span>
+                            </td>
+
+                        </tr>
+
+                    @empty
+
+                        <tr>
+                            <td colspan="2" class="px-5 py-8 text-center text-slate-500">
+                                لا يوجد مستخدمون مرتبطون بالأقسام حالياً.
+                            </td>
+                        </tr>
+
+                    @endforelse
+
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
     <!-- بطاقات إدارة المستخدمين -->
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
 
@@ -144,7 +201,11 @@
 
             <p class="text-slate-500 text-sm leading-7 mb-6">
                 أنت مسجل الدخول بصفتك
-                {{ session('role') === 'department_manager' ? 'مدير' : 'موظف' }}
+                {{
+                    session('role') === 'system_admin'
+                        ? 'مدير النظام'
+                        : (session('role') === 'department_manager' ? 'مدير' : 'موظف')
+                }}
                 قسم المستخدمين.
             </p>
 

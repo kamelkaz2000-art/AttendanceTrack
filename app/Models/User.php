@@ -5,10 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable,SoftDeletes;
 
     /*
     protected $fillable = [
@@ -68,4 +71,58 @@ class User extends Authenticatable
     {
         return $this->hasMany(Lecture::class, 'instructor_id');
     }
+
+    public function student()
+{
+    return $this->hasOne(Student::class);
+}
+
+    // النشاطات التي نفّذها المستخدم
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(ActivityLog::class);
+    }
+
+    // البحث عن المستخدم بالاسم أو اسم المستخدم
+
+    public function scopeSearch($query, $search, $department, $role, $status)
+    {
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('full_name', 'like', '%' . $search . '%')
+                ->orWhere('username', 'like', '%' . $search . '%');
+            });
+        }
+
+        if ($department) {
+            $query->where('department_id', $department);
+        }
+
+        if ($role) {
+            $query->where('role_id', $role);
+        }
+
+        if ($status) {
+            $query->where('status', $status);
+        }
+
+        return $query;
+    }
+
+
+
+
+    protected static function booted()
+    {
+        // تسجيل عملية إنشاء مستخدم جديد
+        static::created(function ($user) {
+            Log::info("تم إضافة مستخدم جديد: {$user->full_name} - " . now());
+        });
+
+        // تسجيل عملية تعديل بيانات مستخدم
+        static::updated(function ($user) {
+            Log::info("تم تعديل بيانات المستخدم: {$user->full_name} - " . now());
+        });
+    }
+
 }
