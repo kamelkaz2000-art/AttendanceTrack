@@ -21,13 +21,18 @@
         @include('partials.header')
 
         <!-- Main Layout -->
-        <div class="flex flex-1 min-h-0">
+        <div class="relative flex flex-1 min-h-0">
+
+            <!-- خلفية القائمة على الهاتف -->
+            <div id="sidebar-overlay"
+                class="fixed inset-0 z-40 hidden bg-black/50 md:hidden">
+            </div>
 
             <!-- Sidebar -->
             @include('partials.sidebar')
 
             <!-- Page Content -->
-            <main class="flex-1 min-w-0 p-5 md:p-8 overflow-x-auto">
+            <main class="flex-1 min-w-0 p-4 sm:p-5 md:p-8 overflow-x-auto">
 
                 @yield('content')
 
